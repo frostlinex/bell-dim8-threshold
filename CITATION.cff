@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+title: "Symmetric Bipartite Bell Violation Below 50% Detection Efficiency in Local Dimension 8"
+message: "If you use this construction or its verification code, please cite it as below."
+type: software
+authors:
+  - given-names: Luqman
+    family-names: Osman
+version: "1.0.0"
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/frostlinex/bell-dim8-threshold"
+keywords:
+  - Bell inequality
+  - detection loophole
+  - quantum nonlocality
+  - Witting polytope
+  - computer-assisted proof

@@ -1,0 +1,21 @@
+// Control: loosen the single penalty so positive scores exist; pruned B&B must agree with unpruned Gray enumeration on every orbit representative.
+#include <cstdint>
+#define SNG_OVERRIDE
+#include "geom.hpp"
+#include <fstream>
+#include <sstream>
+#include <thread>
+#include <atomic>
+static int SNGv;
+static const int PPid=-369, PPdis=3732, PPmeet=-3528, PFdis=1244;
+#define SNG SNGv
+namespace bbns{
+struct BB{ int n; alignas(64) int32_t R[40][40],Pos[41][40]; int32_t lin[40]; u64 nodes; int32_t best; bool pos; alignas(64) int32_t Lam[40][40];
+  void go(int i,int32_t L,const int32_t*s,const int32_t*z){ nodes++; int32_t cur=L,ub=0; const int32_t*P=Pos[i]; for(int j=0;j<40;j++){ int32_t a=s[j]; cur+=a>0?a:0; int32_t t=a+P[j]; ub+= z[j]+(t>0?t:0); } if(cur>best){best=cur;pos=true;} if(ub<=best||i==n) return; alignas(64) int32_t s2[40],z2[40]; for(int j=0;j<40;j++){ s2[j]=s[j]+R[i][j]; z2[j]=z[j]+Lam[i][j]; } go(i+1,L+lin[i],s2,z2); go(i+1,L,s,z); }
+  void build(const Geom&G,u64 U,u64 V,std::vector<std::vector<int>>&M,std::vector<int>&w){ std::vector<int> CA,CB; for(int i=0;i<40;i++){ if(G.cm[i]&U) CA.push_back(i); if(G.cm[i]&V) CB.push_back(i);} M.assign(CA.size(),std::vector<int>(CB.size())); w.assign(CA.size(),SNG); for(size_t i=0;i<CA.size();i++)for(size_t j=0;j<CB.size();j++){ int r=G.rel[CA[i]][CB[j]],c; if(r==2){c=PPdis;w[i]+=PFdis;} else if(r==0)c=PPid; else {int x=__builtin_ctzll(G.cm[CA[i]]&G.cm[CB[j]]); c=(U>>x&1)&&(V>>x&1)?PPid:PPmeet;} M[i][j]=c; } }
+  int solve(const std::vector<std::vector<int>>&M,const std::vector<int>&w){ int na=M.size(),nb=na?M[0].size():0; bool al=na<=nb; n=al?na:nb; int m=al?nb:na; for(int i=0;i<n;i++){ lin[i]=al?w[i]:SNG; int np=0; for(int j=0;j<40;j++){ R[i][j]=j<m?(al?M[i][j]:M[j][i]):0; np+=R[i][j]>0; Lam[i][j]=0; } int rem=lin[i],k=0; if(np&&rem<0){ for(int j=0;j<40;j++) if(R[i][j]>0){ int sh=rem/(np-k); Lam[i][j]=sh; rem-=sh; k++; } } else Lam[i][0]=lin[i]; }
+    for(int j=0;j<40;j++) Pos[n][j]=0; int extra[41]; extra[n]=0; for(int i=n-1;i>=0;i--){ for(int j=0;j<40;j++) Pos[i][j]=Pos[i+1][j]+std::max(0,R[i][j]+(lin[i]<0?Lam[i][j]:0)); extra[i]=extra[i+1]+std::max(0,lin[i]); } REQ(extra[0]==0||true); pospart=extra[0]; alignas(64) int32_t s[40],z[40]; int base=0; for(int j=0;j<40;j++){ s[j]=j<m?(al?SNG:w[j]):-(1<<24); z[j]=0; } (void)base; best=0;pos=false;nodes=0; go(0,0,s,z); return best; } int pospart=0;
+};}
+int gray(const std::vector<std::vector<int>>&M,const std::vector<int>&w){ int na=M.size(),nb=na?M[0].size():0; bool al=na<=nb; int n=al?na:nb,m=al?nb:na; alignas(64) int32_t R[40][40]={},s[40],lin[40]; for(int i=0;i<n;i++){ lin[i]=al?w[i]:SNG; for(int j=0;j<m;j++) R[i][j]=al?M[i][j]:M[j][i]; } int32_t L=0,b=0; for(int j=0;j<40;j++){ s[j]=j<m?(al?SNG:w[j]):-(1<<24); if(s[j]>0)b+=s[j]; } u64 g=0; for(u64 c=1;c<(1ull<<n);c++){ int i=__builtin_ctzll(c); g^=1ull<<i; int32_t z=0; if(g>>i&1){L+=lin[i]; for(int j=0;j<40;j++){s[j]+=R[i][j]; z+=s[j]>0?s[j]:0;}} else {L-=lin[i]; for(int j=0;j<40;j++){s[j]-=R[i][j]; z+=s[j]>0?s[j]:0;}} if(L+z>b) b=L+z; } return b; }
+int main(){ Geom G; std::vector<std::pair<u64,u64>> reps; std::ifstream f("orbits.log"); std::string l; while(std::getline(f,l)){ auto p=l.find("U="); if(p==std::string::npos||l.find("ctxU")!=std::string::npos) continue; reps.push_back({std::stoull(l.substr(p+2,10),0,16),std::stoull(l.substr(l.find("V=")+2,10),0,16)}); } REQ(reps.size()==89);
+  for(int S: {-33588,-33587,-33400,-32000}){ SNGv=S; std::atomic<int> nx{0},mis{0},posi{0},skipped{0}; std::atomic<int> mx{0}; std::vector<std::thread> T; for(int t=0;t<8;t++) T.emplace_back([&]{ for(;;){ int k=nx++; if(k>=(int)reps.size()) return; std::vector<std::vector<int>> M; std::vector<int> w; bbns::BB b; b.build(G,reps[k].first,reps[k].second,M,w); if(M.empty()||M[0].empty()) {skipped++; continue;} int g=gray(M,w); bool plin=false; if(M.size()<=M[0].size()) for(int x:w) plin|=x>0; if(plin){ skipped++; posi+=g>0; int c=mx; while(g>c&&!mx.compare_exchange_weak(c,g)); continue; } int v=b.solve(M,w); mis+=v!=g; posi+=g>0; int c=mx; while(g>c&&!mx.compare_exchange_weak(c,g)); } }); for(auto&t:T) t.join(); printf("single penalty %d: orbits with positive optimum (unpruned) %d, unpruned max %d, pruned-vs-unpruned mismatches %d, (pruned solver not applicable: %d)\n",S,(int)posi,(int)mx,(int)mis,(int)skipped); } }

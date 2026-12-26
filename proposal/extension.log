@@ -1,0 +1,11 @@
+Ordered event-pair orbit sizes [160, 480, 4320, 12960]
+Seed 1 P,P,F 27 27 27 PP [20, 60, 163, 486] PF [20, 60, 163, 486]
+Seed 2 P,P,F 26 26 26 PP [12, 36, 160, 468] PF [12, 36, 160, 468]
+Seed 3 P,P,F 9 2 40 PP [0, 0, 0, 18] PF [9, 27, 81, 243]
+Seed 4 P,P,F 1 0 40 PP [0, 0, 0, 0] PF [1, 3, 9, 27]
+Seed 5 P,P,F 1 0 27 PP [0, 0, 0, 0] PF [0, 0, 0, 27]
+Affine check h = 8/9 total P singles 1696640/2799 total F singles 12422960/2799
+Affine check h = 1 total P singles 598720/933 total F singles 1822640/311
+All weights, filler and all-default residual valid on 0 < epsilon <= 1/8
+Constant checks 156480/311 75440/311 120240/311 h0 178/311 r0 1472/933
+All three seed families have the required marked joints and single counts.
